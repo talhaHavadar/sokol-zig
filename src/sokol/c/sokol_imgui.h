@@ -2530,6 +2530,9 @@ SOKOL_API_IMPL void simgui_setup(const simgui_desc_t* desc) {
     io->BackendRendererName = "sokol-imgui";
     io->BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures;
     #if !defined(SOKOL_IMGUI_NO_SOKOL_APP)
+    // Without a running sokol_app (the application renders offscreen with its own device) there is no
+    // window to ask: simgui_new_frame() sets the display size and scale, and nothing sets a cursor or a clipboard.
+    if (sapp_isvalid()) {
         if (!_simgui.desc.disable_set_mouse_cursor) {
             io->BackendFlags |= ImGuiBackendFlags_HasMouseCursors;
         }
@@ -2543,6 +2546,7 @@ SOKOL_API_IMPL void simgui_setup(const simgui_desc_t* desc) {
         ImGuiPlatformIO* pio = _simgui_imgui_get_platform_io();
         pio->Platform_SetClipboardTextFn = _simgui_set_clipboard;
         pio->Platform_GetClipboardTextFn = _simgui_get_clipboard;
+    }
     #endif
     if (!_simgui.desc.no_default_font) {
         _simgui_io_add_font_default(io);
@@ -2769,6 +2773,7 @@ SOKOL_API_IMPL void simgui_new_frame(const simgui_frame_desc_t* desc) {
     io->DisplayFramebufferScale.y = _simgui.cur_dpi_scale;
     io->DeltaTime = (float)desc->delta_time;
     #if !defined(SOKOL_IMGUI_NO_SOKOL_APP)
+    if (sapp_isvalid()) {
         if (io->WantTextInput && !sapp_keyboard_shown()) {
             sapp_show_keyboard(true);
         }
@@ -2792,6 +2797,7 @@ SOKOL_API_IMPL void simgui_new_frame(const simgui_frame_desc_t* desc) {
             }
             sapp_set_mouse_cursor(cursor);
         }
+    }
     #endif
     _simgui_imgui_newframe();
 }
